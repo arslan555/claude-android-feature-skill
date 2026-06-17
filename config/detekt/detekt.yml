@@ -1,0 +1,123 @@
+# Detekt configuration — starter for android-feature skill
+# Place at: config/detekt/detekt.yml in your project root.
+# Run: ./gradlew detekt   (or detektAll if you wire an aggregate task)
+#
+# This enforces the rules the skill's quality-gates reference assumes. Tune thresholds
+# to your team; the values below match the skill's "never suppress without justification" set.
+
+build:
+  maxIssues: 0
+  excludeCorrectable: false
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  active: true
+  ComplexCondition:
+    active: true
+    threshold: 4
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
+    ignoreSingleWhenExpression: true
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 7
+    ignoreDefaultParameters: true
+    ignoreAnnotatedParameter: ['Inject', 'Composable']
+  LongMethod:
+    active: true
+    threshold: 60
+  NestedBlockDepth:
+    active: true
+    threshold: 4
+  TooManyFunctions:
+    active: true
+    thresholdInClasses: 15
+    thresholdInInterfaces: 7   # Interface Segregation: keep interfaces small
+
+style:
+  active: true
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2']
+    ignoreHashCodeFunction: true
+    ignoreAnnotation: true
+    ignoreEnums: true
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+  ForbiddenComment:
+    active: true
+    comments: ['TODO:', 'FIXME:', 'STOPSHIP:']
+  UnusedPrivateMember:
+    active: true
+  NewLineAtEndOfFile:
+    active: true
+  ReturnCount:
+    active: true
+    max: 3
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    # Compose composables are PascalCase — exempt them from the lowerCamelCase rule
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    active: true
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true       # forbids GlobalScope
+  InjectDispatcher:
+    active: true       # dispatchers must be injected, not hardcoded
+  SuspendFunWithFlowReturnType:
+    active: true
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true
+
+# --- Plugins (apply in your build) ---
+# detekt-formatting  → ktlint rules
+# detekt-compose     → Compose-specific rules (ComposableNaming, etc.)
+#
+# In libs.versions.toml:
+#   detekt = "1.23.7"
+#   detekt-compose = "0.4.22"   # io.nlopez.compose.rules:detekt
+#
+# In root build.gradle.kts dependencies:
+#   detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.7")
+#   detektPlugins("io.nlopez.compose.rules:detekt:0.4.22")
+
+# Compose rules (from detekt-compose plugin)
+Compose:
+  active: true
+  ComposableFunctionName:
+    active: true
+  ComposableParamOrder:
+    active: true
+  ModifierMissing:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierReused:
+    active: true
+  MutableStateParam:
+    active: true
+  PreviewPublic:
+    active: true     # @Preview functions should be private
+  ViewModelForwarding:
+    active: true
+  ViewModelInjection:
+    active: true

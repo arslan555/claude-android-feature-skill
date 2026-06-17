@@ -1,0 +1,109 @@
+package com.<org>.feature.<feature>.presentation.screen
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.<org>.core.designsystem.theme.AppTheme
+import com.<org>.feature.<feature>.presentation.intent.<Feature>Intent
+import com.<org>.feature.<feature>.presentation.state.<Feature>UiState
+
+/**
+ * Stateless View — pure rendering, fully previewable.
+ *
+ * RULES (see references/ui-compose.md):
+ *  - No hiltViewModel(), no DI.
+ *  - State from parameter; events bubble up via onIntent.
+ *  - Modifier last, defaulted, named.
+ *  - Exhaustive `when` over UiState — no else branches.
+ *  - LazyColumn for dynamic lists, with key = { it.id }.
+ *  - @PreviewLightDark on every meaningful state.
+ *  - contentDescription on every icon/image.
+ */
+@Composable
+fun <Feature>View(
+    state: <Feature>UiState,
+    onIntent: (<Feature>Intent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (state) {
+        <Feature>UiState.Loading       -> LoadingView(modifier)
+        <Feature>UiState.Empty         -> EmptyView(onIntent, modifier)
+        is <Feature>UiState.Success    -> ContentView(state, onIntent, modifier)
+        is <Feature>UiState.Error      -> ErrorView(state, onIntent, modifier)
+    }
+}
+
+@Composable
+private fun LoadingView(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun EmptyView(
+    onIntent: (<Feature>Intent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // TODO: Replace with empty-state composable from design system
+    }
+}
+
+@Composable
+private fun ContentView(
+    state: <Feature>UiState.Success,
+    onIntent: (<Feature>Intent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier = modifier.fillMaxSize()) {
+        items(state.items, key = { it.id }) { item ->
+            // TODO: Replace with row composable
+            // <Noun>Row(item = item, onClick = { onIntent(<Feature>Intent.ItemTapped(item.id)) })
+        }
+    }
+}
+
+@Composable
+private fun ErrorView(
+    state: <Feature>UiState.Error,
+    onIntent: (<Feature>Intent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // TODO: Replace with error-state composable; show retry when state.isRetryable
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun PreviewLoading() {
+    AppTheme {
+        <Feature>View(state = <Feature>UiState.Loading, onIntent = {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun PreviewEmpty() {
+    AppTheme {
+        <Feature>View(state = <Feature>UiState.Empty, onIntent = {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun PreviewError() {
+    AppTheme {
+        <Feature>View(
+            state = <Feature>UiState.Error(message = "Network unavailable", isRetryable = true),
+            onIntent = {},
+        )
+    }
+}

@@ -1,0 +1,47 @@
+package com.<org>.feature.<feature>.data.datasource.local
+
+import com.<org>.feature.<feature>.data.datasource.local.entity.<Noun>Entity
+import com.<org>.feature.<feature>.data.datasource.local.entity.toDomain
+import com.<org>.feature.<feature>.data.datasource.local.entity.toEntity
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
+
+/**
+ * Local data source — wraps the Room DAO.
+ *
+ * RULES (see references/data-layer.md):
+ *  - `internal` class.
+ *  - Returns Flows for observable reads; Room generates the underlying observer.
+ *  - Maps Entity → Domain inside the data source. Repository sees domain only.
+ *  - Dispatcher is INJECTED via @Dispatcher(IO) — never reference `Dispatchers.IO` directly.
+ *  - Use kotlinx.datetime.Clock for the syncedAt timestamp.
+ */
+internal class <Noun>LocalDataSource @Inject constructor(
+    private val dao: <Noun>Dao,
+    @Dispatcher(IO) private val ioDispatcher: CoroutineDispatcher,
+) {
+
+    fun observeAll(): Flow<List<<Noun>>> =
+        dao.observeAll()
+            .map { entities -> entities.map { it.toDomain() } }
+            .flowOn(ioDispatcher)
+
+    suspend fun findById(id: String): <Noun>? = withContext(ioDispatcher) {
+        dao.findById(id)?.toDomain()
+    }
+
+    suspend fun upsertAll(items: List<<Noun>>) = withContext(ioDispatcher) {
+        val syncedAt = Clock.System.now().toEpochMilliseconds()
+        dao.upsertAll(items.map { it.toEntity(syncedAt) })
+    }
+
+    suspend fun deleteAll() = withContext(ioDispatcher) {
+        dao.deleteAll()
+    }
+}

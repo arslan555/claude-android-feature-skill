@@ -1,0 +1,51 @@
+package com.<org>.feature.<feature>.domain.usecase
+
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import com.<org>.feature.<feature>.domain.repository.<Noun>Repository
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Single-responsibility business operation: <describe one operation>.
+ *
+ * RULES (see references/domain-layer.md):
+ *  - One operation per class. `operator fun invoke`.
+ *  - Either suspend OR returning Flow<T>. Never blocking.
+ *  - Inject the repository INTERFACE, never the implementation.
+ *  - Validation lives here, before any I/O.
+ *  - Write a use case only when it adds business rules, combines repos, or is reused.
+ *    A pass-through use case is ceremony — inject the repository in the ViewModel instead.
+ */
+
+// ---------- Flow use case ----------
+class Get<Noun>sUseCase @Inject constructor(
+    private val repository: <Noun>Repository,
+) {
+    operator fun invoke(): Flow<List<<Noun>>> =
+        repository.observe<Noun>s()
+            .map { list -> list.sortedByDescending { /* ordering rule */ it.id } }
+}
+
+// ---------- Suspend use case with validation (uncomment to use) ----------
+// class Submit<Noun>UseCase @Inject constructor(
+//     private val repository: <Noun>Repository,
+// ) {
+//     suspend operator fun invoke(params: Submit<Noun>Params): Result<String> {
+//         if (params.amountMinorUnits <= 0) {
+//             return Result.failure(IllegalArgumentException("Amount must be positive"))
+//         }
+//         return repository.submit<Noun>(params)
+//     }
+// }
+
+// ---------- Combining repositories use case (uncomment to use) ----------
+// class Get<Noun>SnapshotUseCase @Inject constructor(
+//     private val repoA: <Noun>Repository,
+//     private val repoB: OtherRepository,
+// ) {
+//     operator fun invoke(): Flow<<Noun>Snapshot> = combine(
+//         repoA.observe<Noun>s(),
+//         repoB.observeOther(),
+//     ) { aList, b -> <Noun>Snapshot(/* combine rule */) }
+// }

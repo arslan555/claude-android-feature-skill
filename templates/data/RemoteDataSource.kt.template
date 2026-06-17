@@ -1,0 +1,45 @@
+package com.<org>.feature.<feature>.data.datasource.network
+
+import com.<org>.feature.<feature>.data.datasource.network.dto.Network<Noun>
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import javax.inject.Inject
+
+/**
+ * Network data source — wraps Ktor calls and returns DTOs.
+ *
+ * RULES (see references/data-layer.md):
+ *  - `internal` class.
+ *  - Returns DTOs only — no domain types, no Entities.
+ *  - No retries / circuit-breaker — repository owns resilience.
+ *  - No coroutine context switching — caller controls dispatcher.
+ *  - HttpClient is INJECTED — never `HttpClient { … }` here.
+ *  - Centralized config (timeouts, ContentNegotiation, Logging, auth) lives once in DI.
+ *
+ * WHY KTOR (not Retrofit):
+ *  - Ktor is multiplatform — same API if the feature ever moves to KMP.
+ *  - kotlinx.serialization fits naturally; no Moshi adapters.
+ *  - One library family to learn, version, and patch.
+ */
+internal class <Noun>RemoteDataSource @Inject constructor(
+    private val client: HttpClient,
+) {
+
+    suspend fun fetchAll(): List<Network<Noun>> =
+        client.get("/v1/<noun>s").body()
+
+    suspend fun fetchById(id: String): Network<Noun> =
+        client.get("/v1/<noun>s/$id").body()
+
+    // suspend fun create(body: Create<Noun>Request): Network<Noun> =
+    //     client.post("/v1/<noun>s") { setBody(body) }.body()
+}
+
+// Example request body (uncomment if needed):
+// @kotlinx.serialization.Serializable
+// internal data class Create<Noun>Request(
+//     val ...: String,
+// )

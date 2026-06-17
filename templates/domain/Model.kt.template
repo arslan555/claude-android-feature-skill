@@ -1,0 +1,40 @@
+package com.<org>.feature.<feature>.domain.model
+
+import kotlinx.datetime.Instant
+
+/**
+ * Immutable domain model for <Noun>.
+ *
+ * RULES (see references/domain-layer.md):
+ *  - No Android imports. Pure Kotlin only.
+ *  - All properties `val`.
+ *  - Money as Long minor units + Currency value class — never Double.
+ *  - Time as kotlinx.datetime.Instant — never java.util.Date.
+ *  - No @Serializable / @Entity / @Parcelable annotations.
+ *  - Nullable only when absence is part of the domain.
+ */
+data class <Noun>(
+    val id: String,
+    // val amount: Money,
+    // val occurredAt: Instant,
+    // …
+)
+
+// Example value class for currency code (uncomment if needed):
+// @JvmInline
+// value class Currency(val code: String) {
+//     init { require(code.length == 3) { "ISO 4217 currency must be 3 chars" } }
+// }
+
+// Example money type (uncomment if needed):
+// data class Money(
+//     val amountMinorUnits: Long,
+//     val currency: Currency,
+// )
+
+// Example sum type (rename / extend as needed):
+// sealed interface <Noun>Status {
+//     data object Pending   : <Noun>Status
+//     data object Completed : <Noun>Status
+//     data class  Failed(val reason: String) : <Noun>Status
+// }

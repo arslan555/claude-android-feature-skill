@@ -1,0 +1,43 @@
+package com.<org>.feature.<feature>.presentation.state
+
+/**
+ * Sealed UiState for the <Feature> screen.
+ *
+ * RULES (see references/mvi-contract.md):
+ *  - Sealed interface — `when` exhaustive in the View.
+ *  - All properties `val`. State updates via copy().
+ *  - No domain types — UI models only (formatted strings, enum colors).
+ *  - No Compose imports — must be testable without Compose.
+ *  - No null for "not loaded" — use Loading/Empty variants.
+ */
+sealed interface <Feature>UiState {
+
+    data object Loading : <Feature>UiState
+
+    data class Success(
+        val items: List<<Noun>Ui>,
+        val isRefreshing: Boolean = false,
+    ) : <Feature>UiState
+
+    data object Empty : <Feature>UiState
+
+    data class Error(
+        val message: String,
+        val isRetryable: Boolean,
+    ) : <Feature>UiState
+}
+
+/**
+ * UI-shaped model for a single <Noun>. Built by the ViewMapper.
+ * Holds formatted strings ready for display — no formatting in the View.
+ */
+data class <Noun>Ui(
+    val id: String,
+    // val title: String,
+    // val amountFormatted: String,         // "USD 123.45"
+    // val statusLabel: String,             // localized
+    // val statusColor: StatusColor,
+    // val occurredAtFormatted: String,     // "12 May, 14:32"
+)
+
+// enum class StatusColor { Pending, Success, Error, Neutral }

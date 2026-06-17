@@ -1,0 +1,38 @@
+package com.<org>.feature.<feature>.data.datasource.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.<org>.feature.<feature>.data.datasource.local.entity.<Noun>Entity
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Room DAO for <Noun>Entity.
+ *
+ * RULES (see references/data-layer.md):
+ *  - `internal` interface.
+ *  - Reactive reads return `Flow<T>` — Room generates the observable query.
+ *  - Writes are `suspend fun`.
+ *  - One query per business operation; don't write generic CRUD methods.
+ *  - Use parameterised queries — never string-concat.
+ *  - Keep raw SQL declarative; no joins-as-side-channel.
+ */
+@Dao
+internal interface <Noun>Dao {
+
+    @Query("SELECT * FROM <noun> ORDER BY synced_at DESC")
+    fun observeAll(): Flow<List<<Noun>Entity>>
+
+    @Query("SELECT * FROM <noun> WHERE id = :id LIMIT 1")
+    suspend fun findById(id: String): <Noun>Entity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<<Noun>Entity>)
+
+    @Query("DELETE FROM <noun>")
+    suspend fun deleteAll()
+
+    @Query("DELETE FROM <noun> WHERE id = :id")
+    suspend fun deleteById(id: String)
+}

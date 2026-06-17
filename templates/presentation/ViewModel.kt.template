@@ -1,0 +1,84 @@
+package com.<org>.feature.<feature>.presentation.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.<org>.feature.<feature>.domain.usecase.Get<Noun>sUseCase
+import com.<org>.feature.<feature>.domain.usecase.Sync<Noun>sUseCase
+import com.<org>.feature.<feature>.presentation.event.<Feature>Event
+import com.<org>.feature.<feature>.presentation.intent.<Feature>Intent
+import com.<org>.feature.<feature>.presentation.state.<Feature>UiState
+import com.<org>.feature.<feature>.presentation.viewmapper.<Feature>ViewMapper
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * ViewModel for the <Feature> screen.
+ *
+ * RULES (see references/presentation-layer.md):
+ *  - @HiltViewModel + @Inject constructor.
+ *  - Expose only StateFlow<UiState>. Never LiveData. Never MutableStateFlow publicly.
+ *  - Build via stateIn(viewModelScope, WhileSubscribed(5_000), Loading).
+ *  - One-shot effects via Channel(Channel.BUFFERED).receiveAsFlow().
+ *  - Inject use cases (or repositories for pass-through reads), not the impl classes.
+ *  - viewModelScope.launch only — never GlobalScope.
+ */
+@HiltViewModel
+class <Feature>ViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
+    private val get<Noun>s: Get<Noun>sUseCase,
+    private val sync<Noun>s: Sync<Noun>sUseCase,
+    private val viewMapper: <Feature>ViewMapper,
+) : ViewModel() {
+
+    /** Single state output — the only thing the View reads. */
+    val state: StateFlow<<Feature>UiState> =
+        get<Noun>s()
+            .map { domainList ->
+                if (domainList.isEmpty()) <Feature>UiState.Empty
+                else <Feature>UiState.Success(viewMapper.toUi(domainList))
+            }
+            .catch { throwable ->
+                emit(<Feature>UiState.Error(
+                    message = throwable.message ?: "Unknown error",
+                    isRetryable = throwable !is IllegalArgumentException,
+                ))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = <Feature>UiState.Loading,
+            )
+
+    /** One-shot side effects (navigation, snackbar). Do NOT replay across rotation. */
+    private val _events = Channel<<Feature>Event>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    fun onIntent(intent: <Feature>Intent) {
+        when (intent) {
+            <Feature>Intent.Loaded         -> refresh()
+            <Feature>Intent.PullToRefresh  -> refresh()
+            <Feature>Intent.RetryClicked   -> refresh()
+            <Feature>Intent.ErrorDismissed -> { /* no-op for now */ }
+            is <Feature>Intent.ItemTapped  ->
+                viewModelScope.launch { _events.send(<Feature>Event.NavigateToDetail(intent.id)) }
+        }
+    }
+
+    private fun refresh() {
+        viewModelScope.launch {
+            sync<Noun>s()
+                .onFailure {
+                    _events.send(<Feature>Event.ShowSnackbar(it.message ?: "Sync failed"))
+                }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+package com.<org>.feature.<feature>.data.datasource.network.dto
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Network DTO — passive shape for kotlinx.serialization.
+ *
+ * RULES (see references/data-layer.md):
+ *  - `internal` visibility — never crosses the data layer boundary.
+ *  - @Serializable + @SerialName for every field — decouples API naming from Kotlin names.
+ *  - No business logic, no computed properties.
+ *  - No domain types — keep it primitive (String/Long/Boolean/null).
+ */
+@Serializable
+internal data class Network<Noun>(
+    @SerialName("<noun>_id")        val id: String,
+    // @SerialName("amount_minor")  val amountMinor: Long,
+    // @SerialName("currency_code") val currency: String,
+    // @SerialName("status")        val status: String,
+    // @SerialName("occurred_at")   val occurredAtIso: String,
+    // …
+)

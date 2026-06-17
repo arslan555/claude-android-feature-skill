@@ -1,0 +1,23 @@
+package com.<org>.feature.<feature>.presentation.event
+
+/**
+ * Sealed Event for the <Feature> screen — one-shot side effects.
+ *
+ * RULES (see references/mvi-contract.md):
+ *  - Sealed interface.
+ *  - Sent via Channel(Channel.BUFFERED).receiveAsFlow() in the ViewModel.
+ *  - Collected once in the Screen via LaunchedEffect.
+ *  - NEVER part of UiState — replays cause duplicate navigations / double snackbars.
+ *  - Carry only ids for navigation; the destination re-fetches.
+ */
+sealed interface <Feature>Event {
+
+    data class NavigateToDetail(val id: String) : <Feature>Event
+
+    data class ShowSnackbar(val message: String) : <Feature>Event
+
+    // Add screen-specific events here, e.g.:
+    // data object NavigateBack : <Feature>Event
+    // data class OpenExternalLink(val url: String) : <Feature>Event
+    // data object RequestBiometric : <Feature>Event
+}

@@ -1,0 +1,44 @@
+package com.<org>.feature.<feature>.data.datasource.local.entity
+
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import kotlinx.datetime.Instant
+
+/**
+ * Mappers between `<Noun>Entity` and the domain `<Noun>`.
+ *
+ * RULES (see references/data-layer.md):
+ *  - Extension functions — never methods on the entity class.
+ *  - `internal` visibility.
+ *  - Domain → Entity for writes, Entity → Domain for reads.
+ *  - Use `kotlinx.datetime.Instant` on the domain side; store as ISO-8601 String
+ *    or epoch ms Long in SQLite. Never `java.time.Instant` / `java.util.Date`.
+ */
+
+internal fun <Noun>Entity.toDomain(): <Noun> = <Noun>(
+    id = id,
+    // amount = Money(amountMinor, Currency(currency)),
+    // status = mapStatusFromWire(status),
+    // occurredAt = Instant.parse(occurredAtIso),
+)
+
+internal fun <Noun>.toEntity(syncedAtEpochMillis: Long): <Noun>Entity = <Noun>Entity(
+    id = id,
+    // amountMinor = amount.amountMinorUnits,
+    // currency = amount.currency.code,
+    // status = status.toWire(),
+    // occurredAtIso = occurredAt.toString(),
+    syncedAtEpochMillis = syncedAtEpochMillis,
+)
+
+// Status round-trip helpers (uncomment if needed):
+// private fun mapStatusFromWire(raw: String): <Noun>Status = when (raw.uppercase()) {
+//     "PENDING"   -> <Noun>Status.Pending
+//     "COMPLETED" -> <Noun>Status.Completed
+//     else        -> <Noun>Status.Failed(reason = raw)
+// }
+//
+// internal fun <Noun>Status.toWire(): String = when (this) {
+//     <Noun>Status.Pending     -> "PENDING"
+//     <Noun>Status.Completed   -> "COMPLETED"
+//     is <Noun>Status.Failed   -> "FAILED"
+// }

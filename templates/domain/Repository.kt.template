@@ -1,0 +1,36 @@
+package com.<org>.feature.<feature>.domain.repository
+
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Repository contract for <Noun>.
+ *
+ * RULES (see references/domain-layer.md):
+ *  - INTERFACE only. No abstract class.
+ *  - Reads return Flow<T>. Offline-first; backed by local DB; sync writes update Flow.
+ *  - Writes are `suspend fun … : Result<T>` when failure is expected.
+ *  - Domain types only — no DTOs / Entities / Retrofit Response.
+ *  - One repository per aggregate root, not per screen.
+ */
+interface <Noun>Repository {
+
+    /** Hot stream of all <Noun>. Backed by the local DB; sync writes update it. */
+    fun observe<Noun>s(): Flow<List<<Noun>>>
+
+    /** Reactive read of a single <Noun> by id. Emits null when unknown. */
+    fun observe<Noun>(id: String): Flow<<Noun>?>
+
+    /** Trigger a remote sync; local is updated and the Flow re-emits. */
+    suspend fun sync<Noun>s(): Result<Unit>
+
+    // Add domain-specific writes here, e.g.:
+    // suspend fun submit<Noun>(params: Submit<Noun>Params): Result<String>
+}
+
+// Example parameter object (preferred over long parameter lists):
+// data class Submit<Noun>Params(
+//     val ...: String,
+//     val amountMinorUnits: Long,
+//     val currency: String,
+// )

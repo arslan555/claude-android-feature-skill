@@ -1,0 +1,45 @@
+package com.<org>.feature.<feature>.presentation.viewmapper
+
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import com.<org>.feature.<feature>.presentation.state.<Noun>Ui
+import javax.inject.Inject
+
+/**
+ * Maps domain models → UI models for the <Feature> screen.
+ *
+ * RULES (see references/mvi-contract.md):
+ *  - Class with @Inject constructor — testable in isolation.
+ *  - Inject formatters (MoneyFormatter, TimeFormatter, StringProvider) here, not in VM.
+ *  - Pure: no I/O, no coroutines, no side effects.
+ *  - Return UI types only — formatted strings, enum colors.
+ */
+class <Feature>ViewMapper @Inject constructor(
+    // private val moneyFormatter: MoneyFormatter,
+    // private val timeFormatter: TimeFormatter,
+) {
+
+    fun toUi(domain: <Noun>): <Noun>Ui = <Noun>Ui(
+        id = domain.id,
+        // amountFormatted     = moneyFormatter.format(domain.amount),
+        // statusLabel         = domain.status.label,
+        // statusColor         = domain.status.color,
+        // occurredAtFormatted = timeFormatter.formatRelative(domain.occurredAt),
+    )
+
+    fun toUi(list: List<<Noun>>): List<<Noun>Ui> = list.map { toUi(it) }
+}
+
+// Example status mappers (uncomment / adapt):
+// private val <Noun>Status.label: String
+//     get() = when (this) {
+//         <Noun>Status.Pending   -> "Pending"
+//         <Noun>Status.Completed -> "Completed"
+//         is <Noun>Status.Failed -> "Failed"
+//     }
+//
+// private val <Noun>Status.color: StatusColor
+//     get() = when (this) {
+//         <Noun>Status.Pending   -> StatusColor.Pending
+//         <Noun>Status.Completed -> StatusColor.Success
+//         is <Noun>Status.Failed -> StatusColor.Error
+//     }

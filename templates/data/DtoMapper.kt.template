@@ -1,0 +1,40 @@
+package com.<org>.feature.<feature>.data.datasource.network.dto
+
+import com.<org>.feature.<feature>.data.datasource.local.entity.<Noun>Entity
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import kotlinx.datetime.Instant
+
+/**
+ * Mappers for Network<Noun>.
+ *
+ * RULES (see references/data-layer.md):
+ *  - Extension functions on the DTO — never methods inside the DTO class.
+ *  - `internal` visibility.
+ *  - Two directions: toDomain() for reads, toEntity() for sync writes to local DB.
+ *  - Use kotlinx.datetime.Instant — never java.time.Instant or java.util.Date.
+ *  - The "Entity" referred to here is the Room `<Noun>Entity` class
+ *    in package com.<org>.feature.<feature>.data.datasource.local.entity.
+ */
+
+internal fun Network<Noun>.toDomain(): <Noun> = <Noun>(
+    id = id,
+    // amount = Money(amountMinor, Currency(currency)),
+    // status = mapStatus(status),
+    // occurredAt = Instant.parse(occurredAtIso),
+)
+
+internal fun Network<Noun>.toEntity(syncedAtEpochMillis: Long): <Noun>Entity = <Noun>Entity(
+    id = id,
+    // amountMinor = amountMinor,
+    // currency = currency,
+    // status = status,
+    // occurredAtIso = Instant.parse(occurredAtIso).toString(),
+    syncedAtEpochMillis = syncedAtEpochMillis,
+)
+
+// Example status mapper for sealed interfaces (uncomment if needed):
+// private fun mapStatus(raw: String): <Noun>Status = when (raw.uppercase()) {
+//     "PENDING"   -> <Noun>Status.Pending
+//     "COMPLETED" -> <Noun>Status.Completed
+//     else        -> <Noun>Status.Failed(reason = raw)
+// }

@@ -1,0 +1,43 @@
+package com.<org>.feature.<feature>.data.datasource.network
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.request.url
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+
+/**
+ * Configures the Ktor HttpClient for the app.
+ *
+ * RULES:
+ *  - Single instance per process; created once in DI (@Provides @Singleton).
+ *  - All shared configuration (ContentNegotiation, Logging, timeouts, defaults)
+ *    lives here — never duplicated per data source.
+ *  - Engine is OkHttp on Android; if this feature ever moves to KMP, swap to
+ *    `Darwin.create()` for iOS in an `actual` block — the rest of this code
+ *    stays put.
+ */
+internal fun configuredHttpClient(baseUrl: String): HttpClient =
+    HttpClient(OkHttp) {
+        install(ContentNegotiation) {
+            json(Json {
+                ignoreUnknownKeys = true
+                isLenient = false
+                explicitNulls = false
+            })
+        }
+        install(Logging) {
+            level = LogLevel.HEADERS
+        }
+        install(HttpTimeout) {
+            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = 10_000
+            socketTimeoutMillis  = 30_000
+        }
+        defaultRequest { url(baseUrl) }
+    }

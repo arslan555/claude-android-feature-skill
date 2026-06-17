@@ -1,0 +1,65 @@
+package com.<org>.feature.<feature>.data.repository
+
+import co.touchlab.kermit.Logger
+import com.<org>.feature.<feature>.data.datasource.local.<Noun>LocalDataSource
+import com.<org>.feature.<feature>.data.datasource.network.<Noun>RemoteDataSource
+import com.<org>.feature.<feature>.data.datasource.network.dto.toDomain
+import com.<org>.feature.<feature>.domain.model.<Noun>
+import com.<org>.feature.<feature>.domain.repository.<Noun>Repository
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
+
+/**
+ * Offline-first repository for <Noun>. Single source of truth: the local DB.
+ *
+ * RULES (see references/data-layer.md):
+ *  - `internal` class — exposed via the domain interface.
+ *  - @Singleton — one instance for the whole app.
+ *  - Reads return `Flow<T>` from the local data source. Never poll.
+ *  - Sync writes to local first; the Flow re-emits automatically (Room observer).
+ *  - Errors during sync are non-fatal for reads — log + return failure for the
+ *    *write*; reads keep working from cache.
+ *  - @Dispatcher(IO) is INJECTED — never `Dispatchers.IO` directly.
+ *  - `flowOn(ioDispatcher)` at the END of the chain.
+ *
+ * WHY KERMIT (not Timber):
+ *  - Multiplatform — same logging API if the feature moves to KMP.
+ *  - Touchlab maintained; integrates with Crashlytics via setLogWriters() in Application.
+ */
+@Singleton
+internal class OfflineFirst<Noun>Repository @Inject constructor(
+    private val remote: <Noun>RemoteDataSource,
+    private val local: <Noun>LocalDataSource,
+    @Dispatcher(IO) private val ioDispatcher: CoroutineDispatcher,
+    private val logger: Logger,
+) : <Noun>Repository {
+
+    override fun observe<Noun>s(): Flow<List<<Noun>>> =
+        local.observeAll()
+            .onStart { trySync() }
+            .flowOn(ioDispatcher)
+
+    override fun observe<Noun>(id: String): Flow<<Noun>?> =
+        local.observeAll()
+            .map { list -> list.firstOrNull { it.id == id } }
+            .flowOn(ioDispatcher)
+
+    override suspend fun sync<Noun>s(): Result<Unit> =
+        runCatching {
+            withContext(ioDispatcher) {
+                val remoteList = remote.fetchAll().map { it.toDomain() }
+                local.upsertAll(remoteList)
+            }
+        }.onFailure { logger.w(it) { "sync<Noun>s failed; serving cache" } }
+
+    private suspend fun trySync() {
+        runCatching { sync<Noun>s().getOrThrow() }
+            .onFailure { logger.d(it) { "background sync failed; serving cache" } }
+    }
+}

@@ -1,0 +1,43 @@
+package com.<org>.feature.<feature>.presentation.screen
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.<org>.feature.<feature>.presentation.event.<Feature>Event
+import com.<org>.feature.<feature>.presentation.viewmodel.<Feature>ViewModel
+import kotlinx.coroutines.flow.collectLatest
+
+/**
+ * Stateful Screen — wires ViewModel to View, handles one-shot events.
+ *
+ * RULES (see references/ui-compose.md):
+ *  - hiltViewModel() acquires the VM. Default parameter, type-inferred.
+ *  - collectAsStateWithLifecycle() — never collectAsState().
+ *  - LaunchedEffect(viewModel) for events.
+ *  - Receives navigation lambdas — never holds NavController itself.
+ *  - No UI of its own beyond the <Feature>View call.
+ */
+@Composable
+fun <Feature>Screen(
+    onNavigateToDetail: (id: String) -> Unit,
+    onShowSnackbar: (String) -> Unit,
+    viewModel: <Feature>ViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collectLatest { event ->
+            when (event) {
+                is <Feature>Event.NavigateToDetail -> onNavigateToDetail(event.id)
+                is <Feature>Event.ShowSnackbar     -> onShowSnackbar(event.message)
+            }
+        }
+    }
+
+    <Feature>View(
+        state = state,
+        onIntent = viewModel::onIntent,
+    )
+}

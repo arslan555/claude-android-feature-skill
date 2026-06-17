@@ -1,0 +1,66 @@
+// File location: benchmarks/src/androidTest/kotlin/com/<org>/benchmarks/<feature>/<Feature>ScrollBenchmark.kt
+//
+// This template lives in the project's `:benchmarks` Gradle module — NOT inside the
+// feature module. Macrobenchmark requires its own AGP plugin and a release-signing
+// configuration that mirrors production.
+
+package com.<org>.benchmarks.<feature>
+
+import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.StartupMode
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Macrobenchmark — measures real-device performance of the <Feature> screen.
+ *
+ * RULES (see references/benchmarking.md):
+ *  - Lives in the `:benchmarks` module, not the feature module.
+ *  - Uses `By.res(...)` selectors — production composables must declare matching
+ *    `Modifier.testTag(...)`.
+ *  - Run on a PHYSICAL DEVICE (or with `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`
+ *    on emulator — but only for smoke tests, not perf tracking).
+ *  - Use `StartupMode.WARM` for scroll/interaction tests; `COLD` for cold-start.
+ *  - 5+ iterations to reduce noise.
+ *  - Run with `./gradlew :benchmarks:connectedReleaseAndroidTest`.
+ */
+@RunWith(AndroidJUnit4::class)
+class <Feature>ScrollBenchmark {
+
+    @get:Rule
+    val benchmarkRule = MacrobenchmarkRule()
+
+    @Test
+    fun <feature>_listScroll() = benchmarkRule.measureRepeated(
+        packageName = TARGET_PACKAGE,
+        metrics = listOf(FrameTimingMetric()),
+        iterations = 5,
+        startupMode = StartupMode.WARM,
+    ) {
+        startActivityAndWait()
+        // Navigate to <Feature> screen — adapt to your navigation
+        device.findObject(By.res("<feature>Tab"))?.click()
+        device.wait(androidx.test.uiautomator.Until.hasObject(By.res("<feature>List")), 5_000)
+
+        device.findObject(By.res("<feature>List"))?.also { list ->
+            list.setGestureMargin(device.displayWidth / 5)
+            repeat(3) {
+                list.fling(Direction.DOWN)
+                device.waitForIdle()
+            }
+            repeat(3) {
+                list.fling(Direction.UP)
+                device.waitForIdle()
+            }
+        }
+    }
+
+    private companion object {
+        const val TARGET_PACKAGE = "com.<org>.app"
+    }
+}

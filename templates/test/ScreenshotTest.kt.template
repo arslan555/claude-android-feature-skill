@@ -1,0 +1,134 @@
+package com.<org>.feature.<feature>.screenshot
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.<org>.core.designsystem.theme.AppTheme
+import com.<org>.feature.<feature>.presentation.intent.<Feature>Intent
+import com.<org>.feature.<feature>.presentation.state.<Feature>UiState
+import com.<org>.feature.<feature>.presentation.state.<Noun>Ui
+import com.<org>.feature.<feature>.presentation.screen.<Feature>View
+import com.github.takahirom.roborazzi.RoborazziRule
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * Roborazzi screenshot tests for <Feature>View.
+ *
+ * RULES (see references/screenshot-testing.md):
+ *  - One @Test per UiState variant — Loading, Empty, Success, Error.
+ *  - Test in BOTH light and dark theme — separate tests.
+ *  - Pin device qualifier in @Before for deterministic rendering.
+ *  - Pin time, locale, and any random data via fakes.
+ *  - Snapshots commit to src/test/snapshots/<package>/.
+ *  - Run with `./gradlew :feature:<feature>:verifyRoborazziDebug`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h640dp-xhdpi")
+class <Feature>ViewScreenshotTest {
+
+    @get:Rule(order = 0)
+    val composeRule = createComposeRule()
+
+    @get:Rule(order = 1)
+    val roborazziRule = RoborazziRule(
+        composeRule = composeRule,
+        captureRoot = composeRule.onRoot(),
+    )
+
+    @Before
+    fun setUp() {
+        // Pin device config for cross-machine determinism.
+        RuntimeEnvironment.setQualifiers("w360dp-h640dp-xhdpi")
+    }
+
+    @Test
+    fun loading_light() = capture("loading_light", darkTheme = false) {
+        <Feature>View(
+            state = <Feature>UiState.Loading,
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun loading_dark() = capture("loading_dark", darkTheme = true) {
+        <Feature>View(
+            state = <Feature>UiState.Loading,
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun empty_light() = capture("empty_light", darkTheme = false) {
+        <Feature>View(
+            state = <Feature>UiState.Empty,
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun empty_dark() = capture("empty_dark", darkTheme = true) {
+        <Feature>View(
+            state = <Feature>UiState.Empty,
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun success_short_list_light() = capture("success_short_light", darkTheme = false) {
+        <Feature>View(
+            state = <Feature>UiState.Success(items = sample<Noun>s(3)),
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun success_long_list_light() = capture("success_long_light", darkTheme = false) {
+        <Feature>View(
+            state = <Feature>UiState.Success(items = sample<Noun>s(20)),
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun error_retryable_light() = capture("error_retryable_light", darkTheme = false) {
+        <Feature>View(
+            state = <Feature>UiState.Error(message = "Network unavailable", isRetryable = true),
+            onIntent = {},
+        )
+    }
+
+    @Test
+    fun error_retryable_dark() = capture("error_retryable_dark", darkTheme = true) {
+        <Feature>View(
+            state = <Feature>UiState.Error(message = "Network unavailable", isRetryable = true),
+            onIntent = {},
+        )
+    }
+
+    // ---- helpers --------------------------------------------------------
+
+    private fun capture(name: String, darkTheme: Boolean, content: @Composable () -> Unit) {
+        composeRule.setContent {
+            AppTheme(darkTheme = darkTheme) {
+                content()
+            }
+        }
+        composeRule.onRoot().captureRoboImage(filePath = "src/test/snapshots/$name.png")
+    }
+
+    private fun sample<Noun>s(count: Int): List<<Noun>Ui> = (0 until count).map { i ->
+        <Noun>Ui(
+            id = "id_$i",
+            // title = "Sample <Noun> $i",
+            // amountFormatted = "USD ${"%,.2f".format(i * 12.34)}",
+            // statusLabel = "Completed",
+            // occurredAtFormatted = "12 May, 14:32",
+        )
+    }
+}

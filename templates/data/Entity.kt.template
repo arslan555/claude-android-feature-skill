@@ -1,0 +1,44 @@
+package com.<org>.feature.<feature>.data.datasource.local.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/**
+ * Room entity for <Noun>.
+ *
+ * RULES (see references/data-layer.md):
+ *  - `internal` — never crosses the data layer boundary.
+ *  - @ColumnInfo on every column — decouples DB column names from Kotlin names.
+ *  - No business logic, no computed properties.
+ *  - No domain types — keep it primitive (String/Long/Boolean/null).
+ *  - `syncedAt` epoch ms — for staleness checks against remote.
+ *
+ * WHY ROOM (and KMP-ready):
+ *  - Room 2.7+ supports Kotlin Multiplatform. The exact same @Entity class,
+ *    @Dao, and @Database setup works in commonMain on KMP — no rewrite if
+ *    this feature ever migrates.
+ *  - Stable, well-known API. KSP-based; no KAPT.
+ *  - Compile-time-checked queries via @Query.
+ */
+@Entity(
+    tableName = "<noun>",
+    indices = [
+        // Index("status"),
+        // Index("occurredAt"),
+    ],
+)
+internal data class <Noun>Entity(
+    @PrimaryKey
+    @ColumnInfo(name = "id")
+    val id: String,
+
+    // @ColumnInfo(name = "amount_minor")  val amountMinor: Long,
+    // @ColumnInfo(name = "currency")      val currency: String,
+    // @ColumnInfo(name = "status")        val status: String,
+    // @ColumnInfo(name = "occurred_at")   val occurredAtIso: String,        // ISO-8601
+
+    @ColumnInfo(name = "synced_at")
+    val syncedAtEpochMillis: Long,
+)

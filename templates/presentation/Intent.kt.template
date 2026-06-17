@@ -1,0 +1,32 @@
+package com.<org>.feature.<feature>.presentation.intent
+
+/**
+ * Sealed Intent for the <Feature> screen.
+ *
+ * RULES (see references/mvi-contract.md):
+ *  - Sealed interface — `when` exhaustive in the ViewModel.
+ *  - Names from the user's perspective: TransactionTapped, not OnItemClick.
+ *  - Carry only what the user provided (an id, a typed value), not full domain objects.
+ *  - One Intent type per screen — don't share across screens.
+ */
+sealed interface <Feature>Intent {
+
+    /** Composable entered composition / first launch. */
+    data object Loaded : <Feature>Intent
+
+    /** Pull-to-refresh gesture. */
+    data object PullToRefresh : <Feature>Intent
+
+    /** User tapped retry on the error state. */
+    data object RetryClicked : <Feature>Intent
+
+    /** User dismissed an error banner / snackbar. */
+    data object ErrorDismissed : <Feature>Intent
+
+    /** User tapped a list row. */
+    data class ItemTapped(val id: String) : <Feature>Intent
+
+    // Add screen-specific intents here, e.g.:
+    // data class FieldChanged(val value: String) : <Feature>Intent
+    // data object SubmitClicked : <Feature>Intent
+}

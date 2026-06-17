@@ -1,0 +1,58 @@
+// File location: benchmarks/src/androidTest/kotlin/com/<org>/benchmarks/BaselineProfileGenerator.kt
+//
+// Generates a baseline profile that R8 applies during packaging to speed up cold start.
+// Output: app/src/<flavor>/baselineProfiles/baseline-prof.txt — committed to source.
+
+package com.<org>.benchmarks
+
+import androidx.benchmark.macro.junit4.BaselineProfileRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Baseline profile generator.
+ *
+ * RULES (see references/benchmarking.md):
+ *  - Run on a physical device (not emulator).
+ *  - Walk through the user-critical journeys: app launch, primary screens.
+ *  - Output is committed at app/src/<flavor>/baselineProfiles/baseline-prof.txt.
+ *  - Re-run on every release; commit the updated profile.
+ *  - Run with `./gradlew :benchmarks:pixel6Api33BaselineProfile` (adjust to your device target).
+ */
+@RunWith(AndroidJUnit4::class)
+class BaselineProfileGenerator {
+
+    @get:Rule
+    val rule = BaselineProfileRule()
+
+    @Test
+    fun generate() = rule.collect(
+        packageName = TARGET_PACKAGE,
+        includeInStartupProfile = true,
+    ) {
+        // Cold start
+        pressHome()
+        startActivityAndWait()
+
+        // Walk the primary user journeys — every screen the user reaches in the first 30 seconds.
+        // Add more journeys as the app grows.
+
+        // Example: open <feature> tab
+        device.wait(Until.hasObject(By.res("<feature>Tab")), 5_000)
+        device.findObject(By.res("<feature>Tab"))?.click()
+        device.wait(Until.hasObject(By.res("<feature>List")), 5_000)
+        device.waitForIdle()
+
+        // Example: open a detail screen
+        device.findObject(By.res("<feature>List"))?.children?.firstOrNull()?.click()
+        device.waitForIdle()
+    }
+
+    private companion object {
+        const val TARGET_PACKAGE = "com.<org>.app"
+    }
+}

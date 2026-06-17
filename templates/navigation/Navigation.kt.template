@@ -1,0 +1,53 @@
+package com.<org>.feature.<feature>.presentation.navigation
+
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.<org>.feature.<feature>.presentation.screen.<Feature>Screen
+import kotlinx.serialization.Serializable
+
+/**
+ * Type-safe Compose Navigation routes for the <Feature>.
+ *
+ * RULES (see references/navigation.md):
+ *  - @Serializable data classes / objects — never String route templates.
+ *  - One file per feature.
+ *  - Feature exposes:
+ *      1. NavController extensions for callers to navigate here.
+ *      2. NavGraphBuilder extension that adds destinations to the parent graph.
+ *  - Features never see NavController — they receive lambdas in <Feature>Screen.
+ */
+
+@Serializable
+data object <Feature>ListRoute
+
+@Serializable
+data class <Feature>DetailRoute(val id: String)
+
+// ---------- NavController extensions for callers ----------
+fun NavController.navigateTo<Feature>() = navigate(<Feature>ListRoute)
+
+fun NavController.navigateTo<Feature>Detail(id: String) =
+    navigate(<Feature>DetailRoute(id))
+
+// ---------- Graph extension — called from the app's NavHost ----------
+fun NavGraphBuilder.<feature>Graph(
+    onItemClick: (id: String) -> Unit,
+    onBack: () -> Unit,
+    onShowSnackbar: (String) -> Unit,
+) {
+    composable<<Feature>ListRoute> {
+        <Feature>Screen(
+            onNavigateToDetail = onItemClick,
+            onShowSnackbar = onShowSnackbar,
+        )
+    }
+
+    // Uncomment when the detail screen exists:
+    // composable<<Feature>DetailRoute> {
+    //     <Feature>DetailScreen(
+    //         onBack = onBack,
+    //         onShowSnackbar = onShowSnackbar,
+    //     )
+    // }
+}

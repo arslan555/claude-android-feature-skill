@@ -1,0 +1,95 @@
+package com.<org>.feature.<feature>.di
+
+import android.content.Context
+import androidx.room.Room
+import co.touchlab.kermit.Logger
+import com.<org>.core.database.<Org>Database
+import com.<org>.feature.<feature>.data.datasource.local.<Noun>Dao
+import com.<org>.feature.<feature>.data.datasource.network.configuredHttpClient
+import com.<org>.feature.<feature>.data.repository.OfflineFirst<Noun>Repository
+import com.<org>.feature.<feature>.domain.repository.<Noun>Repository
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import javax.inject.Qualifier
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+
+/**
+ * Hilt module for the <Feature>.
+ *
+ * RULES (see references/dependency-injection.md):
+ *  - One module per feature in <feature>/di/.
+ *  - @Binds for interface → impl bindings (zero runtime cost).
+ *  - @Provides for framework-built instances (Ktor HttpClient, Room database, DAO).
+ *  - @Singleton on repositories, HttpClient, database. No scope on use cases / mappers.
+ *  - InstallIn(SingletonComponent::class) for app-wide bindings.
+ *  - Dispatchers injected via @Dispatcher(IO) qualifier — never `Dispatchers.IO` directly.
+ *
+ * NOTE: <Org>Database typically lives in a :core:database module shared across features.
+ * Each feature's DI module just exposes its own Dao via `database.<noun>Dao()`.
+ */
+
+// ---------- Dispatcher qualifier (typically lives in :core:common) ----------
+@Qualifier
+@Retention(AnnotationRetention.RUNTIME)
+annotation class Dispatcher(val type: DispatcherType)
+
+enum class DispatcherType { Default, IO, Main }
+
+// ---------- Bindings (interface → impl) ----------
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class <Feature>BindingModule {
+
+    @Binds
+    @Singleton
+    internal abstract fun bind<Noun>Repository(
+        impl: OfflineFirst<Noun>Repository,
+    ): <Noun>Repository
+}
+
+// ---------- Provides (framework-built) ----------
+@Module
+@InstallIn(SingletonComponent::class)
+internal object <Feature>ProvidesModule {
+
+    @Provides
+    @Singleton
+    internal fun provideHttpClient(): HttpClient =
+        configuredHttpClient(baseUrl = BuildConfig.API_BASE_URL)
+
+    @Provides
+    internal fun provide<Noun>Dao(db: <Org>Database): <Noun>Dao = db.<noun>Dao()
+
+    @Provides
+    @Singleton
+    internal fun provideLogger(): Logger =
+        Logger.withTag("<Feature>")
+}
+
+// ---------- Dispatcher providers (typically lives in :core:common) ----------
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DispatchersModule {
+
+    @Provides
+    @Singleton
+    @Dispatcher(DispatcherType.IO)
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @Singleton
+    @Dispatcher(DispatcherType.Default)
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
+    @Singleton
+    @Dispatcher(DispatcherType.Main)
+    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
+}
